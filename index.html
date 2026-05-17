@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>反転ラボ v5.0</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@800&family=Noto+Sans+JP:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap');
+:root{
+  --bg:#080c10;--panel:#0d1117;--panel2:#111820;
+  --green:#00ff88;--gd:rgba(0,255,136,.12);--gb:rgba(0,255,136,.25);
+  --amber:#ffb347;--ab2:rgba(255,179,71,.3);
+  --blue:#4fc3f7;--bd:rgba(79,195,247,.1);--bb:rgba(79,195,247,.3);
+  --red:#ff5370;--text:#c9d1d9;--muted:#4a5568;--border:#1e2730;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;min-height:100vh;padding:32px 16px 80px;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,255,136,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,136,.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:760px;margin:0 auto}
+header{text-align:center;margin-bottom:36px}
+.title{font-family:'Syne',sans-serif;font-size:2.4rem;color:var(--green);text-shadow:0 0 40px rgba(0,255,136,.4);line-height:1}
+.sub{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--muted);letter-spacing:.2em;margin-top:8px;text-transform:uppercase}
+
+/* model panel */
+.mpanel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin-bottom:16px}
+.mlabel{font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;margin-bottom:14px}
+.mcards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mcard{background:var(--panel2);border:2px solid var(--border);border-radius:10px;padding:14px;cursor:pointer;transition:all .2s;user-select:none}
+.mcard:hover{border-color:var(--muted)}
+.mcard.sel-g{border-color:#4285f4;background:rgba(66,133,244,.1)}
+.mcard.sel-q{border-color:var(--green);background:var(--gd)}
+.mname{font-family:'JetBrains Mono',monospace;font-size:.82rem;font-weight:600;margin-bottom:4px}
+.gc{color:#4285f4}.qc{color:var(--green)}
+.mmeta{font-size:.72rem;color:var(--muted);line-height:1.5}
+.mbadge{display:inline-block;font-size:.6rem;padding:1px 7px;border-radius:10px;margin-top:6px;font-family:'JetBrains Mono',monospace}
+.bg{background:rgba(66,133,244,.15);color:#4285f4;border:1px solid rgba(66,133,244,.3)}
+.bq{background:var(--gd);color:var(--green);border:1px solid var(--gb)}
+.krow{display:none;margin-top:12px;gap:8px;align-items:center}
+.krow.show{display:flex}
+.kinp{flex:1;background:var(--panel2);border:1px solid rgba(66,133,244,.4);border-radius:8px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.8rem;padding:10px 14px;outline:none;transition:border-color .2s}
+.kinp:focus{border-color:#4285f4}
+.kinp::placeholder{color:var(--muted)}
+.kinp.groq{border-color:var(--gb)}
+.kinp.groq:focus{border-color:var(--green)}
+.klink{color:#4285f4;font-family:'JetBrains Mono',monospace;font-size:.7rem;text-decoration:none;white-space:nowrap;padding:10px 12px;border:1px solid rgba(66,133,244,.3);border-radius:8px;transition:all .15s}
+.klink:hover{background:rgba(66,133,244,.1)}
+.klink.groq{color:var(--green);border-color:var(--gb)}
+.klink.groq:hover{background:var(--gd)}
+
+/* panels */
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:16px}
+.plabel{font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.sb{width:20px;height:20px;border-radius:50%;background:var(--green);color:#000;font-size:.65rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.sb.a{background:var(--amber)}.sb.b{background:var(--blue);color:#000}
+textarea{width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:.92rem;line-height:1.8;padding:14px;resize:vertical;min-height:120px;outline:none;transition:border-color .2s}
+textarea:focus{border-color:var(--green)}
+textarea::placeholder{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{background:var(--panel2);border:1px solid var(--border);color:var(--blue);font-size:.75rem;padding:4px 12px;border-radius:20px;cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:all .15s}
+.chip:hover{border-color:var(--blue);background:var(--bd)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;padding:12px 24px;cursor:pointer;transition:all .15s;letter-spacing:.05em;width:100%;margin-top:14px}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn-g{background:var(--green);color:#000}
+.btn-g:hover:not(:disabled){background:#00ffaa;box-shadow:0 0 20px rgba(0,255,136,.3)}
+.btn-a{background:var(--amber);color:#000}
+.btn-a:hover:not(:disabled){background:#ffc46a;box-shadow:0 0 20px rgba(255,179,71,.3)}
+
+/* map */
+#mapSec{display:none}
+.pairlist{display:flex;flex-direction:column;gap:6px}
+.pairrow{display:grid;grid-template-columns:1fr 36px 1fr;gap:6px;align-items:center}
+.pc{background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:.9rem}
+.pc.o{border-color:var(--gb);color:var(--green)}.pc.s{border-color:var(--ab2);color:var(--amber)}
+.par{text-align:center;color:var(--muted);font-size:.9rem}
+.pcount{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--muted);margin-bottom:10px}
+
+/* result */
+#resSec{display:none}
+.db{background:var(--panel2);border-radius:8px;padding:16px;line-height:1.9;font-size:.92rem;border:1px solid var(--border);margin-bottom:12px;white-space:pre-wrap}
+.db.rev{border-color:var(--ab2)}
+.exbox{background:var(--gd);border:1px solid var(--gb);border-radius:8px;padding:16px;font-size:.86rem;line-height:1.8;color:#a8f5d5;white-space:pre-wrap}
+
+/* terminal */
+.term{background:#000;border:1px solid var(--gb);border-radius:8px;padding:14px 16px;font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--green);display:none;margin-bottom:16px}
+.term.show{display:block}
+.tl{margin-bottom:4px}.tl::before{content:'> ';opacity:.5}
+.cur{display:inline-block;width:8px;height:13px;background:var(--green);vertical-align:middle;animation:blink .8s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.err{color:var(--red);font-size:.78rem;margin-top:8px;display:none;font-family:'JetBrains Mono',monospace;background:rgba(255,83,112,.08);border:1px solid rgba(255,83,112,.2);border-radius:6px;padding:8px 12px;line-height:1.6}
+.sep{border:none;border-top:1px solid var(--border);margin:16px 0}
+.mono{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title">反転ラボ</div>
+    <div class="sub">Structural Role-Swap Engine v5.0</div>
+  </header>
+
+  <!-- MODEL -->
+  <div class="mpanel">
+    <div class="mlabel">MODEL</div>
+    <div class="mcards">
+      <div class="mcard sel-g" id="cG" onclick="sel('gemini')">
+        <div class="mname gc">Gemini 3.1 Flash Lite</div>
+        <div class="mmeta">高速・高品質・日本語得意</div>
+        <span class="mbadge bg">無料 · 要APIキー</span>
+      </div>
+      <div class="mcard" id="cQ" onclick="sel('qwen')">
+        <div class="mname qc">Qwen3 32B</div>
+        <div class="mmeta">高創造性・instruction強め</div>
+        <span class="mbadge bq">無料 · 要APIキー</span>
+      </div>
+    </div>
+
+    <!-- Gemini key row -->
+    <div class="krow show" id="gRow">
+      <input type="password" class="kinp" id="gKey" placeholder="AIzaxxxxxxxxxxxxxxxxxxxxxxxx （Google AI Studio APIキー）">
+      <a href="https://aistudio.google.com/apikey" target="_blank" class="klink">取得 →</a>
+    </div>
+
+    <!-- Groq/Qwen key row -->
+    <div class="krow" id="qRow">
+      <input type="password" class="kinp groq" id="qKey" placeholder="gsk_xxxxxxxxxxxx （Groq APIキー）">
+      <a href="https://console.groq.com/keys" target="_blank" class="klink groq">取得 →</a>
+    </div>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="panel">
+    <div class="plabel"><span class="sb">1</span><span style="color:var(--green)">テキストを入力</span></div>
+    <textarea id="inp" placeholder="反転させたい文章を入力してください。"></textarea>
+    <div class="chips">
+      <button class="chip" onclick="setI('mm')">桃太郎</button>
+      <button class="chip" onclick="setI('al')">アラジン</button>
+      <button class="chip" onclick="setI('tn')">たぬき</button>
+      <button class="chip" onclick="setI('sg')">1文</button>
+    </div>
+    <button class="btn btn-g" id="abtn" onclick="runAnal()">🔬 STEP 1 — 構造を解析する</button>
+    <div class="err" id="e1"></div>
+  </div>
+
+  <div class="term" id="term">
+    <div class="tl" id="t1"></div>
+    <div class="tl" id="t2"></div>
+    <div class="tl" id="t3"></div>
+    <div><span class="cur"></span></div>
+  </div>
+
+  <!-- STEP 2: Map -->
+  <div class="panel" id="mapSec">
+    <div class="plabel">
+      <span class="sb a">2</span>
+      <span style="color:var(--amber)">役割マップを確認</span>
+      <span id="pcnt" style="margin-left:auto;font-size:.65rem;color:var(--muted)"></span>
+    </div>
+    <div class="pairlist" id="pairList"></div>
+    <div class="mono" id="strat" style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;"></div>
+    <hr class="sep">
+    <button class="btn btn-a" id="rbtn" onclick="runRev()">↔ STEP 2 — 全文を反転する</button>
+    <div class="err" id="e2"></div>
+  </div>
+
+  <!-- STEP 3: Result -->
+  <div class="panel" id="resSec">
+    <div class="plabel"><span class="sb b">3</span><span style="color:var(--blue)">反転結果</span></div>
+    <div class="mono" style="margin-bottom:8px;">// 元のテキスト</div>
+    <div class="db" id="origBox"></div>
+    <div class="mono" style="color:var(--amber);margin-bottom:8px;margin-top:16px;">// 反転後</div>
+    <div class="db rev" id="revBox"></div>
+    <div class="mono" style="color:var(--green);margin-bottom:8px;margin-top:16px;">// 解説</div>
+    <div class="exbox" id="expBox"></div>
+    <button class="btn btn-g" style="margin-top:20px;" onclick="rst()">🔄 最初からやり直す</button>
+  </div>
+</div>
+
+<script>
+// ── State ──
+var mdl = 'gemini', pairs = [];
+
+var SAMPLES = {
+  mm:'ある日、老夫婦が川で洗濯をしていると、川を下ってきた巨大な桃を見つけました。桃を割ると中から小さな男の子が現れました。老夫婦はこの子を桃太郎と名付け、大切に育てました。\n桃太郎は成長すると、悪者退治をすることを決意しました。彼は、一緒に旅に出るために、お供としてイヌ、サル、キジを仲間にしました。そして、桃太郎と仲間たちは、鬼の住む鬼ヶ島に向かいました。\n鬼ヶ島に着いた桃太郎と仲間たちは、鬼たちと大激戦を繰り広げますが、桃太郎たちは勇敢に戦い、最終的に鬼たちを打ち破りました。そして、鬼ヶ島の宝物を手に入れて帰路についたのです。\n帰り道、桃太郎と仲間たちは、鬼ヶ島の宝物を持って老夫婦のもとに帰り、老夫婦を喜ばせました。こうして、桃太郎は悪者を退治し、家族や村人たちを助ける英雄となりました。',
+  al:'昔々、貧しいけれど心やさしい青年アラジンは、ある日あやしい魔法使いに利用され、ランプの奥にある不思議な洞窟から宝物を取ってくるよう命じられます。しかし、アラジンはランプに閉じ込められてしまいます。\n困ったアラジンがランプをこすると、中から強力な精霊ジーニーが現れ、「どんな願いでもかなえてやる」と言います。アラジンはその力でランプから脱出し、やがてジャスミン王女と出会って恋に落ちます。\nアラジンはジーニーの力を借りて裕福な王子のふりをし、王宮に近づきますが、やがて魔法使いが再びランプを奪ってしまいます。魔法使いはジーニーの力でアラジンを王国から追放しようとします。\nしかしアラジンは勇気と知恵でジャファーに立ち向かい、ランプを取り戻します。そして最後にはランプをこすってジーニーを自由にしてあげるという願いを叶えます。\nこうしてアラジンは本当の自分のままでジャスミンと結ばれ、幸せに暮らしました。',
+  tn:'むかしむかし、山の中に賢いたぬきが住んでいました。たぬきは人間の村に降りてきて、おじいさんの畑の野菜を盗んでいました。おじいさんはたぬきを捕まえましたが、たぬきは涙を流してお願いしたので、逃がしてあげました。',
+  sg:'猫がネズミを追いかけて、ネズミは必死に逃げました。'
+};
+function setI(k){ document.getElementById('inp').value=SAMPLES[k]||k; }
+
+// ── Model selector ──
+function sel(t){
+  mdl=t;
+  document.getElementById('cG').className='mcard'+(t==='gemini'?' sel-g':'');
+  document.getElementById('cQ').className='mcard'+(t==='qwen'?' sel-q':'');
+  document.getElementById('gRow').className='krow'+(t==='gemini'?' show':'');
+  document.getElementById('qRow').className='krow'+(t==='qwen'?' show':'');
+}
+
+// ── Terminal ──
+function tlog(i,m){var e=document.getElementById('t'+i);if(e)e.textContent=m;}
+function showT(v){document.getElementById('term').classList.toggle('show',v);}
+
+// ── JSON repair ──
+function fixJ(raw){
+  var s=raw.replace(/<think>[\s\S]*?<\/think>/gi,'').trim();
+  s=s.replace(/^```[a-z]*\n?/gm,'').replace(/^```\n?/gm,'').trim();
+  var a=s.indexOf('{'),b=s.lastIndexOf('}');
+  if(a<0||b<0) throw new Error('JSONが見つかりません: '+s.slice(0,120));
+  s=s.slice(a,b+1);
+  var valid={'"':1,'\\':1,'/':1,'b':1,'f':1,'n':1,'r':1,'t':1,'u':1};
+  var out='',inStr=false;
+  for(var i=0;i<s.length;i++){
+    var c=s[i];
+    if(c==='"'&&(i===0||s[i-1]!=='\\')) inStr=!inStr;
+    if(inStr&&c==='\\'&&i+1<s.length&&!valid[s[i+1]]){out+='\\\\';} else{out+=c;}
+  }
+  out=out.replace(/,(\s*[}\]])/g,'$1');
+  return JSON.parse(out);
+}
+
+// ── API caller ──
+async function callLLM(sysMsg, userMsg){
+  if(mdl==='gemini'){
+    var key=document.getElementById('gKey').value.trim();
+    if(!key) throw new Error('Google AI Studio APIキーを入力してください。');
+    var url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key='+key;
+    var body={
+      system_instruction:{parts:[{text:sysMsg}]},
+      contents:[{parts:[{text:userMsg}]}],
+      generationConfig:{responseMimeType:'application/json',temperature:0.9}
+    };
+    var r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    var d=await r.json();
+    if(d.error) throw new Error(d.error.message);
+    return d.candidates[0].content.parts[0].text.trim();
+
+  } else {
+    var key2=document.getElementById('qKey').value.trim();
+    if(!key2) throw new Error('Groq APIキーを入力してください。');
+    var GU='https://api.groq.com/openai/v1/chat/completions';
+    var PR='https://corsproxy.io/?'+encodeURIComponent(GU);
+    var body2=JSON.stringify({
+      model:'qwen/qwen3-32b',max_tokens:2000,temperature:0.9,
+      reasoning_effort:'none',response_format:{type:'json_object'},
+      messages:[{role:'system',content:sysMsg},{role:'user',content:userMsg}]
+    });
+    var hdrs={'Content-Type':'application/json','Authorization':'Bearer '+key2};
+    var d2;
+    try{
+      var r2=await fetch(GU,{method:'POST',headers:hdrs,body:body2});
+      d2=await r2.json();
+      if(!r2.ok) throw new Error(d2&&d2.error&&d2.error.message||'failed');
+    }catch(e){
+      var r3=await fetch(PR,{method:'POST',headers:hdrs,body:body2});
+      d2=await r3.json();
+    }
+    if(d2.error) throw new Error(d2.error.message);
+    return (d2.choices&&d2.choices[0]&&d2.choices[0].message&&d2.choices[0].message.content||'').trim();
+  }
+}
+
+// ── User's custom analysis system prompt ──
+var SYS_ANAL = 'あなたは日本語テキストの役割交換アナライザーです。\n\n【ルール】\n- 必ず8〜14ペア抽出（少ないと反転が浅い）\n- 文章に存在する単語・概念に限定すること（存在しないものを追加しない）\n- 登場人物・場所・物体・英雄悪役・行為・概念を全て対象に\n- 例（桃太郎）：老夫婦⟷川、桃⟷洗濯、男の子⟷桃、桃太郎⟷鬼、鬼ヶ島⟷村、イヌサルキジ⟷鬼の手下、英雄⟷悪役\n- ペアのみを出力すること\n- ペア変更時、原文の単語をできる限り消さないように努力すること\n- 役割を交換した際に「スープを全部スープしてしまいました」など同じ単語が主語と目的語の両方に割り当てられるのを防ぐこと（各単語は必ず1つのペアにのみ所属）\n- ()を使わないこと\n\nJSON形式のみで出力すること：\n{"pairs":[{"a":"元の単語","b":"交換先の単語"}],"strategy":"反転の戦略を一文で"}';
+
+var SYS_REV = 'あなたは役割完全交換システムです。与えられた交換ルールを全文に一貫して適用し、テキストを反転させてください。\n\n【適用ルール】\n1. 全ルールを文章全体に渡って一貫適用（後半の段落でも忘れない）\n2. 各単語は交換ルールの通りに置き換えるが、同じ単語が主語にも目的語にも出現するような二重割り当てを避ける\n3. 日本語として自然になるよう助詞・語尾を調整する\n4. 元の段落数・文数を維持する\n5. ()を使わない\n6. 原文の単語をできる限り保持したまま役割だけ入れ替える\n\nJSON形式のみで出力すること：\n{"reversed":"反転後の全文（段落と改行を維持）","explanation":"反転の解説と面白い点を3〜4文で"}';
+
+// ── STEP 1 ──
+async function runAnal(){
+  var text=document.getElementById('inp').value.trim();
+  if(!text) return;
+  document.getElementById('e1').style.display='none';
+  document.getElementById('mapSec').style.display='none';
+  document.getElementById('resSec').style.display='none';
+  pairs=[];
+  var btn=document.getElementById('abtn');
+  btn.disabled=true; btn.textContent='解析中...';
+  showT(true); tlog(1,'文章を解析中...'); tlog(2,'要素を抽出中...'); tlog(3,'役割マップを構築中...');
+
+  var userMsg='以下のテキストを解析してください。\n\n'+text;
+
+  try{
+    var raw=await callLLM(SYS_ANAL, userMsg);
+    var parsed=fixJ(raw);
+    if(!parsed.pairs||parsed.pairs.length<4)
+      throw new Error('ペアが少なすぎます（'+( parsed.pairs?parsed.pairs.length:0)+'個）。再試行してください。');
+    pairs=parsed.pairs;
+    renderMap(parsed);
+    showT(false);
+    document.getElementById('mapSec').style.display='block';
+  }catch(e){
+    showT(false);
+    var el=document.getElementById('e1');
+    el.textContent='⚠ '+(e.message||'解析に失敗しました。');
+    el.style.display='block';
+  }
+  btn.disabled=false; btn.textContent='🔬 STEP 1 — 構造を解析する';
+}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function renderMap(p){
+  var list=document.getElementById('pairList');
+  list.innerHTML='';
+  (p.pairs||[]).forEach(function(pr){
+    var row=document.createElement('div'); row.className='pairrow';
+    var ca=document.createElement('div'); ca.className='pc o'; ca.textContent=pr.a||'';
+    var ar=document.createElement('div'); ar.className='par'; ar.textContent='↔';
+    var cb=document.createElement('div'); cb.className='pc s'; cb.textContent=pr.b||'';
+    row.appendChild(ca); row.appendChild(ar); row.appendChild(cb);
+    list.appendChild(row);
+  });
+  document.getElementById('pcnt').textContent=(p.pairs?p.pairs.length:0)+'ペア';
+  var st=document.getElementById('strat');
+  st.textContent=p.strategy?'// 戦略: '+p.strategy:'';
+}
+
+// ── STEP 2 ──
+async function runRev(){
+  var text=document.getElementById('inp').value.trim();
+  if(!text||!pairs.length) return;
+  document.getElementById('e2').style.display='none';
+  var btn=document.getElementById('rbtn');
+  btn.disabled=true; btn.textContent='反転中...';
+  showT(true); tlog(1,'役割マップを適用中...'); tlog(2,'全文に置換を実行中...'); tlog(3,'文法を確認中...');
+
+  var lines=pairs.map(function(p){return p.a+' ⟷ '+p.b;}).join('\n');
+  var userMsg='【交換ルール】\n'+lines+'\n\n【元のテキスト】\n'+text;
+
+  try{
+    var raw=await callLLM(SYS_REV, userMsg);
+    var parsed=fixJ(raw);
+    showT(false);
+    document.getElementById('origBox').textContent=text;
+    document.getElementById('revBox').textContent=parsed.reversed;
+    document.getElementById('expBox').textContent=parsed.explanation;
+    document.getElementById('resSec').style.display='block';
+    document.getElementById('resSec').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    showT(false);
+    var el=document.getElementById('e2');
+    el.textContent='⚠ '+(e.message||'反転処理に失敗しました。');
+    el.style.display='block';
+  }
+  btn.disabled=false; btn.textContent='↔ STEP 2 — 全文を反転する';
+}
+
+function rst(){
+  document.getElementById('mapSec').style.display='none';
+  document.getElementById('resSec').style.display='none';
+  document.getElementById('inp').value='';
+  pairs=[];
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+document.addEventListener('keydown',function(e){
+  if(!e.ctrlKey||e.key!=='Enter') return;
+  if(document.getElementById('mapSec').style.display!=='none') runRev();
+  else runAnal();
+});
+</script>
+</body>
+</html>
